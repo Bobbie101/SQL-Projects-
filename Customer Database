@@ -1,0 +1,109 @@
+-- Practice questions
+-- Retrieving Data:
+--1. Write a SQL statement to display all transaction data.
+SELECT *
+FROM transactions;
+--2. Write a SQL statement to display only the transaction ID column.
+SELECT transaction_id
+FROM transactions;
+-- 3. Write a query to display the columns from the transaction table data in a certain order: transaction ID, transaction city and customer ID
+SELECT transaction_id, city, customer_id
+FROM transactions; 
+
+-- 4. Write a query to select the first 5 rows of the transaction data table.
+SELECT *
+From transactions
+Limit 5;
+-- 5. Write a query to select the first 5 transaction amounts, multiplied by 10.
+SELECT transactionamount, transactionamount * 10 AS transactionsx10
+FROM transactions
+LIMIT 5;
+-- 6. Write a query to select the transactions which start with “20”.
+SELECT transaction_id, transactionamount
+FROM transactions
+WHERE transaction_id LIKE '20%';
+
+-- Boolean & Relational Operators:
+-- 7. Write a query to display all transactions over $50.
+SELECT transaction_id, transactionamount
+FROM transactions
+WHERE transactionamount >= 50;
+
+-- 8. Write a query to display all transactions over $50 in electronics.
+SELECT transaction_id, productcategory, transactionamount
+FROM transactions
+WHERE transactionamount >= 50 
+  AND productcategory = 'electronics';
+-- 9. Write a query to display all transactions which are over $50 and in electronics or women’s clothing.
+SELECT transaction_id, productcategory, transactionamount
+FROM transactions
+WHERE transactionamount > 50
+  AND productcategory IN ('electronics', 'women''s clothing');
+                          
+-- 10. Write a query to display all transactions which are over $200 and NOT in electronics.
+SELECT transaction_id, transactionamount, productcategory
+FROM transactions
+WHERE transactionamount > 200
+ And productcategory NOT in ('electronics');
+ 
+-- 11. Write a query to display all transactions between $50 and $150 in the city of Iqaluit. 
+SELECT *
+FROM transactions 
+WHERE transactionamount BETWEEN 50 AND 150
+  AND city = 'Iqaluit';
+  
+-- Aggregators:
+-- 12. Write a query to sum all transaction amounts.
+SELECT SUM(transactionamount) AS total_transaction
+FROM transactions;
+-- 13. Write a query to count the number of distinct transaction cities.
+SELECT COUNT(DISTINCT city) AS distinct_city_count
+FROM transactions;
+
+-- 14. Write a query to select the maximum and minimum transaction amounts, and display them in columns titled MAX and MIN.
+SELECT 
+  MAX(transactionamount) AS MAX, 
+  MIN(transactionamount) AS MIN
+FROM transactions;
+
+-- 15. Write a query to calculate the average transaction amount per city.
+SELECT AVG(transactionamount) AS Average_transactionAmount, city
+FROM transactions
+GROUP By city;
+-- 16. Write a query to calculate the maximum transaction amount per city, and order from largest to smallest.
+SELECT MAX(transactionamount) As Maximum_transactionamount, city
+FROM transactions
+GROUP By city
+ORDER BY Maximum_transactionamount DESC;
+-- Joining Tables:
+-- 17. Join all 3 tables.
+SELECT *
+FROM customers c
+JOIN status s ON c.id = s.customer_id
+JOIN transactions t ON c.id = t.customer_id;
+
+
+-- 18. Create a table to display only the customer name, current loyalty status, and average transaction amount for each customer.
+
+WITH CustomerAverages AS (
+    SELECT
+        customer_id,
+        AVG(transactionamount) AS avg_transaction_amount
+    FROM transactions
+    GROUP BY customer_id
+  ),
+RankedStatus AS (
+    SELECT
+        customer_id,
+        loyaltystatus,
+        -- The ROW_NUMBER() function assigns 1 to the most recent date for each customer
+        ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY date DESC) AS rn
+    FROM status
+  )
+SELECT
+    c.name,
+    rs.loyaltystatus AS current_loyalty_status,
+    ca.avg_transaction_amount
+FROM customers c
+JOIN CustomerAverages ca ON c.id = ca.customer_id
+JOIN RankedStatus rs ON c.id = rs.customer_id AND rs.rn = 1;
